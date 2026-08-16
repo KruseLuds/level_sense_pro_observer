@@ -1,0 +1,18 @@
+# Python generated files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# OS/editor generated files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Home Assistant/runtime artifacts
+.storage/

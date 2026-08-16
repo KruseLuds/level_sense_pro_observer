@@ -40,7 +40,8 @@ class LevelSenseCoordinator:
         self.hass = hass
         self.runtime = runtime
         self.entry_id = entry_id
-        self._listeners: list[Callable[[], None]] = []
+        self._packet_listeners: list[Callable[[], None]] = []
+        self._cloud_listeners: list[Callable[[], None]] = []
         self._store: Store[dict[str, Any]] = Store(
             hass,
             STORAGE_VERSION,
@@ -74,14 +75,32 @@ class LevelSenseCoordinator:
         self.hass.async_create_task(self.async_save())
 
     @callback
-    def async_add_listener(self, update_callback: Callable[[], None]) -> Callable[[], None]:
-        """Add a listener for runtime state updates."""
-        self._listeners.append(update_callback)
+    def async_add_packet_listener(
+        self,
+        update_callback: Callable[[], None],
+    ) -> Callable[[], None]:
+        """Add a listener for device-packet updates."""
+        self._packet_listeners.append(update_callback)
 
         @callback
         def remove_listener() -> None:
-            if update_callback in self._listeners:
-                self._listeners.remove(update_callback)
+            if update_callback in self._packet_listeners:
+                self._packet_listeners.remove(update_callback)
+
+        return remove_listener
+
+    @callback
+    def async_add_cloud_listener(
+        self,
+        update_callback: Callable[[], None],
+    ) -> Callable[[], None]:
+        """Add a listener for Level Sense Pro server-response updates."""
+        self._cloud_listeners.append(update_callback)
+
+        @callback
+        def remove_listener() -> None:
+            if update_callback in self._cloud_listeners:
+                self._cloud_listeners.remove(update_callback)
 
         return remove_listener
 
@@ -103,7 +122,7 @@ class LevelSenseCoordinator:
             headers=headers,
             payload=payload,
         )
-        self._async_notify_listeners()
+        self._async_notify_packet_listeners()
         self.async_schedule_save()
 
     @callback
@@ -122,18 +141,25 @@ class LevelSenseCoordinator:
             body=body,
             latency_ms=latency_ms,
         )
-        self._async_notify_listeners()
+        self._async_notify_cloud_listeners()
         self.async_schedule_save()
 
     @callback
     def async_set_error(self, error: str | None) -> None:
         """Record the latest observer error and notify entities."""
         self.runtime.set_error(error)
-        self._async_notify_listeners()
+        self._async_notify_packet_listeners()
+        self._async_notify_cloud_listeners()
         self.async_schedule_save()
 
     @callback
-    def _async_notify_listeners(self) -> None:
-        """Notify all registered entity listeners."""
-        for update_callback in list(self._listeners):
+    def _async_notify_packet_listeners(self) -> None:
+        """Notify entities whose state comes from a device transmission."""
+        for update_callback in list(self._packet_listeners):
+            update_callback()
+
+    @callback
+    def _async_notify_cloud_listeners(self) -> None:
+        """Notify entities whose state comes from a Level Sense Pro server response."""
+        for update_callback in list(self._cloud_listeners):
             update_callback()

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1
+
+### Fixed
+
+- Device-derived Home Assistant sensors now update only once for each Level Sense Pro transmission instead of being updated again when the Level Sense Pro servers respond.
+
+### Added
+
+- Added a Last Server Response sensor.
+- Server response latency, result, and firmware update availability are documented and exposed as Level Sense Pro server-response information.
+- Firmware update availability is informational only; firmware updates must be performed through the regular Level Sense Company channels, not through Home Assistant.
+
 ## 1.0.0
 
 ### Added

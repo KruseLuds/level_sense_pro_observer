@@ -56,3 +56,25 @@ and Home Assistant needs outbound access to the Level Sense cloud.
 
 No. Existing raw entities may remain in the entity registry as
 unavailable until manually removed.
+
+## What does the integration receive back from the Level Sense Pro servers?
+
+The observed server response is short. During testing it returned a result such
+as `success` together with a `has_config_update` flag. The integration also
+records the HTTP status, response latency, and time of the last complete server
+response.
+
+## What does Server Response Latency mean?
+
+It is the time required for the Observer to complete the upstream transaction
+with the Level Sense Pro servers, including sending the forwarded request and
+receiving the complete framed HTTP response. It is not Home Assistant processing
+time.
+
+## Can Home Assistant install a Level Sense Pro firmware update?
+
+No. The integration can expose whether the Level Sense Pro servers report an
+available firmware/configuration update, but it cannot perform that update.
+Follow the regular Level Sense Company instructions, website, and other normal
+Level Sense channels to perform firmware updates.
+

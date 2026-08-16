@@ -60,9 +60,11 @@ Default entities are intentionally limited to useful values:
 -   Runtime.
 -   Packet count.
 -   Last seen.
--   Cloud status.
--   Cloud result.
--   Cloud latency.
+-   Server HTTP status.
+-   Server response result.
+-   Server response latency.
+-   Last server response time.
+-   Firmware update availability reported by the Level Sense Pro servers.
 -   Device state binary sensors.
 
 Raw channels are available as optional entities, but disabled by
@@ -79,6 +81,23 @@ The integration keeps an in-memory runtime model containing:
 
 That runtime is persisted so Home Assistant can restore the last known
 state after restart.
+
+## Entity update model
+
+Device-derived telemetry is published to Home Assistant once when each Level
+Sense Pro transmission is received locally, before that request is forwarded to
+the Level Sense Pro servers. A later server response updates only the
+server-response entities. This prevents normal telemetry sensors from being
+written twice for one device transmission.
+
+The Level Sense Pro server response observed by the integration is separate from
+the device telemetry. Response metadata includes the HTTP status, response
+result, `has_config_update` flag, response latency, and time of the last complete
+server response.
+
+The firmware/update indication is informational. Firmware updates cannot be
+performed through Home Assistant and must be handled through the regular Level
+Sense Company channels and website according to the manufacturer's instructions.
 
 ## DNS resolution
 

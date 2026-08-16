@@ -52,7 +52,7 @@
     "step": {
       "init": {
         "title": "Level Sense Pro Observer options",
-        "description": "Change diagnostic and advanced entity options.",
+        "description": "Change diagnostic or advanced entity options.",
         "data": {
           "log_payloads": "Log raw payloads",
           "show_raw_sensors": "Create raw telemetry sensors"

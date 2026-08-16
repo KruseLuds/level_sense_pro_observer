@@ -102,9 +102,11 @@ class LevelSenseBinarySensor(BinarySensorEntity):
         self._attr_icon = description.icon
 
     async def async_added_to_hass(self) -> None:
-        """Register coordinator listener."""
+        """Register for device-packet updates."""
         self.async_on_remove(
-            self._coordinator.async_add_listener(self._handle_coordinator_update)
+            self._coordinator.async_add_packet_listener(
+                self._handle_coordinator_update
+            )
         )
 
     @callback

@@ -42,6 +42,7 @@ class LevelSenseSensorDescription:
     native_unit_of_measurement: str | None = None
     icon: str | None = None
     raw: bool = False
+    update_source: str = "packet"
 
 
 def _raw_value(key: str, index: int | None = None) -> Callable[[LevelSenseCoordinator], Any]:
@@ -65,6 +66,16 @@ def _raw_value(key: str, index: int | None = None) -> Callable[[LevelSenseCoordi
             return value
 
     return value_fn
+
+
+def _yes_no(value: Any) -> str | None:
+    """Return a Home Assistant-friendly Yes/No value."""
+    if value is None:
+        return None
+    try:
+        return "Yes" if int(value) != 0 else "No"
+    except (TypeError, ValueError):
+        return "Yes" if bool(value) else "No"
 
 
 SENSORS: tuple[LevelSenseSensorDescription, ...] = (
@@ -125,29 +136,43 @@ SENSORS: tuple[LevelSenseSensorDescription, ...] = (
     ),
     LevelSenseSensorDescription(
         key="cloud_status",
-        name="Cloud Status",
+        name="Server HTTP Status",
         value_fn=lambda coordinator: coordinator.state.cloud.status_code,
         icon="mdi:cloud-check-outline",
+        update_source="cloud",
     ),
     LevelSenseSensorDescription(
         key="cloud_result",
-        name="Cloud Result",
+        name="Server Response",
         value_fn=lambda coordinator: coordinator.state.cloud.result,
         icon="mdi:cloud-check-variant-outline",
+        update_source="cloud",
     ),
     LevelSenseSensorDescription(
         key="cloud_has_config_update",
-        name="Cloud Has Config Update",
-        value_fn=lambda coordinator: coordinator.state.cloud.has_config_update,
-        icon="mdi:cloud-sync-outline",
+        name="Firmware Update Available",
+        value_fn=lambda coordinator: _yes_no(
+            coordinator.state.cloud.has_config_update
+        ),
+        icon="mdi:update",
+        update_source="cloud",
     ),
     LevelSenseSensorDescription(
         key="cloud_latency",
-        name="Cloud Latency",
+        name="Server Response Latency",
         value_fn=lambda coordinator: coordinator.state.cloud.latency_ms,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement="ms",
         icon="mdi:timer-sand",
+        update_source="cloud",
+    ),
+    LevelSenseSensorDescription(
+        key="last_server_response",
+        name="Last Server Response",
+        value_fn=lambda coordinator: coordinator.state.cloud.last_response_at,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        icon="mdi:cloud-clock",
+        update_source="cloud",
     ),
 )
 
@@ -232,10 +257,16 @@ class LevelSenseSensor(SensorEntity):
         self._attr_icon = description.icon
 
     async def async_added_to_hass(self) -> None:
-        """Register coordinator listener."""
-        self.async_on_remove(
-            self._coordinator.async_add_listener(self._handle_coordinator_update)
-        )
+        """Register the listener for this sensor's data source."""
+        if self._description.update_source == "cloud":
+            remove_listener = self._coordinator.async_add_cloud_listener(
+                self._handle_coordinator_update
+            )
+        else:
+            remove_listener = self._coordinator.async_add_packet_listener(
+                self._handle_coordinator_update
+            )
+        self.async_on_remove(remove_listener)
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -254,7 +285,6 @@ class LevelSenseSensor(SensorEntity):
         telemetry = state.telemetry
         stats = state.statistics
         network = state.network
-        cloud = state.cloud
 
         attrs: dict[str, Any] = {
             "client_ip": network.client_ip,
@@ -271,8 +301,6 @@ class LevelSenseSensor(SensorEntity):
             attrs["first_seen"] = stats.first_seen.isoformat()
         if stats.last_seen is not None:
             attrs["last_seen"] = stats.last_seen.isoformat()
-        if cloud.last_response_at is not None:
-            attrs["last_cloud_response_at"] = cloud.last_response_at.isoformat()
 
         if self._description.key == "temperature":
             attrs["temperature_raw_c"] = telemetry.temperature_raw_c

@@ -6,6 +6,19 @@
 
 **The Best of Both Worlds!**
 
+**Current version: 1.0.1**
+
+What changed?
+- Fixed: Device-derived Home Assistant sensors now update only once 
+for each Level Sense Pro transmission instead of being updated again 
+when the Level Sense Pro servers respond.
+- Added: Last Server Response sensor exposing time, latency, result 
+and firmware update availability (firmware updates must be performed 
+through the regular Level Sense Company channels, not through Home 
+Assistant). 
+
+## What Is Level Sense Pro Observer?
+
 Level Sense Pro Observer is a Home Assistant custom integration that
 adds detailed local monitoring for a Level Sense Pro while preserving
 the manufacturer's cloud service, website, mobile app, alerts, firmware
@@ -152,10 +165,11 @@ cloud or control the device.
 | Runtime | Device-reported runtime |
 | Packet Count | Number of observed packets |
 | Last Seen | Time of the last device packet |
-| Cloud Status | HTTP status returned by the Level Sense cloud |
-| Cloud Result | Parsed cloud result, such as `success` |
-| Cloud Has Config Update | Cloud configuration update flag |
-| Cloud Latency | Time to complete the upstream cloud transaction |
+| Server HTTP Status | HTTP status returned by the Level Sense Pro servers |
+| Server Response | Parsed response result returned by the Level Sense Pro servers, such as `success` |
+| Firmware Update Available | `Yes` or `No`, based on the `has_config_update` flag returned by the Level Sense Pro servers |
+| Server Response Latency | Time required to complete the upstream Level Sense Pro server transaction |
+| Last Server Response | Time the most recent response was received from the Level Sense Pro servers |
 ### Binary Sensors
 
 | Entity | Description |
@@ -211,10 +225,13 @@ vendor protocol documentation.
 | `sensor.level_sense_pro_runtime` | Seconds | Device-reported runtime counter. Observed behavior is consistent with elapsed device runtime since startup. |
 | `sensor.level_sense_pro_packet_count` | Increasing integer | Number of telemetry packets successfully processed by the Observer. The value is persisted across Home Assistant restarts. |
 | `sensor.level_sense_pro_last_seen` | Timestamp | Time the most recent telemetry packet was received from the Level Sense Pro. |
-| `sensor.level_sense_pro_cloud_status` | Usually `200` | HTTP status returned by the vendor cloud after the Observer forwards the device request. |
-| `sensor.level_sense_pro_cloud_result` | `success` / `fail` | Parsed `result` value returned by the vendor cloud. |
-| `sensor.level_sense_pro_cloud_has_config_update` | `0` / `1` | Vendor-cloud flag indicating whether a configuration update is waiting for the device. |
-| `sensor.level_sense_pro_cloud_latency` | Milliseconds | Time required to connect to the upstream vendor cloud, send the request, and receive the complete framed HTTP response. |
+| `sensor.level_sense_pro_cloud_status` | Usually `200` | HTTP status returned by the Level Sense Pro servers after the Observer forwards the device request. |
+| `sensor.level_sense_pro_cloud_result` | `success` / `fail` | Parsed `result` value returned by the Level Sense Pro servers. |
+| `sensor.level_sense_pro_cloud_has_config_update` | `Yes` / `No` | Indicates whether the Level Sense Pro servers report an available firmware/configuration update through `has_config_update`. Firmware updates cannot be performed through Home Assistant. Follow the normal Level Sense Company instructions and website or other regular Level Sense channels to perform an update. |
+| `sensor.level_sense_pro_cloud_latency` | Milliseconds | Time required to connect to the Level Sense Pro servers, send the request, and receive the complete framed HTTP response. This measures the full upstream server transaction observed by the integration, not local Home Assistant processing time. |
+| `sensor.level_sense_pro_last_server_response` | Timestamp | Time the most recent complete response was received from the Level Sense Pro servers. |
+
+The Level Sense Pro server response observed during testing is intentionally short, for example `{"result":"success","has_config_update":0}`. The integration exposes the useful response information as separate Home Assistant sensors. The firmware/update flag is informational only; Home Assistant does not install Level Sense firmware updates.
 
 ### Binary Sensors
 
